@@ -1,0 +1,153 @@
+# Terminal and Window Mappings
+
+This tutorial teaches the mappings in the WINDOW NAVIGATION and TERMINAL
+sections of lua/config/core.lua. They are the ones Neovim's own help suggests
+in [terminal-input](terminal-input).
+
+Like `:Tutor`{vim}, it teaches by doing. When there is a ✗ sign at the left,
+change the line until the ✗ turns into a ✓. Your changes are not saved, so
+don't worry about breaking anything.
+
+Use `j`{normal} to scroll down to Lesson 1.1.
+
+# Lesson 1.1: MOVING BETWEEN WINDOWS
+
+** Press Alt+h, Alt+j, Alt+k or Alt+l to move to the window in that direction. **
+
+            ↑
+          Alt+k         These do the same as Ctrl-w h/j/k/l, in one press.
+   ← Alt+h     Alt+l →
+          Alt+j
+            ↓
+
+ 1. Split this window in two, one above the other:
+
+    `:split`{vim} `<Enter>`{normal}
+
+    This tutorial is now shown in both windows.
+
+ 2. Press Alt+k to move to the top window, then Alt+j to come back.
+
+ 3. Now split side by side:
+
+    `:vsplit`{vim} `<Enter>`{normal}
+
+    Press Alt+h to move left, then Alt+l to move right.
+
+ 4. Close every window except the one you are in:
+
+    `:only`{vim} `<Enter>`{normal}
+
+NOTE: Ctrl-w h/j/k/l still works. Ctrl-w is still how you do everything else
+      with windows: `<C-w>v`{normal} splits, `<C-w>q`{normal} closes one,
+      `<C-w>o`{normal} closes all the others and `<C-w>=`{normal} makes them
+      the same size.
+
+# Lesson 1.2: MOVING FROM INSERT AND VISUAL MODE
+
+** Alt+h/j/k/l also works while you are typing or selecting. **
+
+You don't need to press <Esc> first: the window you leave goes back to Normal
+mode by itself.
+
+ 1. Split this window again with `:split`{vim} `<Enter>`{normal}.
+
+ 2. Move to the first line below marked ✗. Press `A`{normal} and type the
+    missing words, to make it the same as the second line.
+
+ 3. Without pressing <Esc>, press Alt+k. You are now in the other window, in
+    Normal mode. The line is fixed there too, because both windows show this
+    same tutorial.
+
+Leave Insert mode and change window
+Leave Insert mode and change window in one press.
+
+ 4. Press `v`{normal} to start selecting, move a little, then press Alt+j.
+    The selection ends as you move.
+
+ 5. Close the extra window with `:only`{vim} `<Enter>`{normal}.
+
+# Lesson 2.1: LEAVING TERMINAL MODE
+
+** In a terminal, press <Esc> to stop typing into the shell. **
+
+ 1. Open a terminal above this tutorial:
+
+    `:split | terminal`{vim} `<Enter>`{normal}
+
+ 2. A new terminal starts in Normal mode. Press `i`{normal} to type into the
+    shell: the bottom of the screen shows -- TERMINAL --. Run:
+
+    $ seq 100
+
+ 3. Press <Esc>. -- TERMINAL -- disappears: you are in Normal mode, and the
+    terminal is now text you can move around, search and copy from. Try
+    `/42`{normal} `<Enter>`{normal} to find 42 in the output.
+
+ 4. Press `i`{normal} to type again. The cursor jumps back to the prompt.
+
+ 5. Press Alt+j to come back to this tutorial. Like <Esc>, Alt+h/j/k/l works
+    straight from the terminal.
+
+NOTE: <Esc> now belongs to Neovim, so programs running inside the terminal
+      (fzf, a vim inside it, Claude Code) never receive it. The old way out,
+      Ctrl-\ Ctrl-n, still works too.
+
+# Lesson 2.2: COPYING OUTPUT FROM THE TERMINAL
+
+** Leave terminal mode with <Esc>, then yank the output like any other text. **
+
+ 1. Press Alt+k to go to the terminal. Press `i`{normal} if the bottom of the
+    screen doesn't show -- TERMINAL --. Run:
+
+    $ echo copied-$((6 * 7))
+
+ 2. Press <Esc>. Press `k`{normal} to move up onto the output, copied-42, and
+    yank it with `yiW`{normal}.
+
+ 3. Press Alt+j to come back here. Move to the empty line marked ✗ below and
+    press `p`{normal} to paste.
+
+
+
+# Lesson 3.1: PASTING INTO THE TERMINAL
+
+** In a terminal, press Ctrl-R and then a register to paste it. **
+
+This works like Ctrl-R in Insert mode: Ctrl-R " pastes what you last yanked or
+deleted, and Ctrl-R a pastes register a.
+
+ 1. Move to the command below and yank the whole line with `yy`{normal}:
+
+    echo pasted-$((10 + 5))
+
+ 2. Press Alt+k to go to the terminal. Press `i`{normal} if the bottom of the
+    screen doesn't show -- TERMINAL --.
+
+ 3. Press Ctrl-R, then the `"`{normal} key. The command appears at the
+    prompt. Press <Enter> to run it.
+
+ 4. Copy the output back here as in Lesson 2.2: <Esc>, then `k`{normal} and
+    `yiW`{normal} on pasted-15, then Alt+j, then `p`{normal} on the empty line
+    marked ✗ below.
+
+
+
+ 5. When you are done, type exit in the terminal and press <Enter>. The shell
+    ends and its window closes.
+
+# SUMMARY
+
+ 1. Alt+h/j/k/l moves to the window left, below, above or right, from Normal,
+    Insert, Visual and terminal mode. It replaces Ctrl-w h/j/k/l.
+
+ 2. In a terminal, <Esc> leaves terminal mode. Press `i`{normal} to type again.
+
+ 3. In a terminal, Ctrl-R followed by a register pastes it: Ctrl-R " pastes
+    what you last yanked.
+
+ 4. Programs running inside the terminal no longer receive <Esc>.
+
+To open this tutorial again:
+
+    `:Tutor terminal`{vim} `<Enter>`{normal}
