@@ -212,6 +212,36 @@ return function()
     end, { desc = 'Format file' })
 
     -- ========================================================
+    -- WINDOW NAVIGATION
+    -- ========================================================
+
+    -- Alt+h/j/k/l moves to the window left/below/above/right, like Ctrl-w
+    -- h/j/k/l but in one press, and from Insert, Visual and terminal mode too
+    -- (Ctrl-w in a terminal goes to the shell). As in :help terminal-input.
+    local directions = { h = 'left', j = 'below', k = 'above', l = 'right' }
+    for key, direction in pairs(directions) do
+        vim.keymap.set({ 'n', 'i', 'v', 't' }, '<M-' .. key .. '>',
+            [[<C-\><C-n><C-w>]] .. key,
+            { desc = 'Go to the window ' .. direction })
+    end
+
+    -- ========================================================
+    -- TERMINAL
+    -- ========================================================
+
+    -- The mappings suggested in :help terminal-input
+
+    -- Esc leaves terminal mode, instead of Ctrl-\ Ctrl-n. Programs running in
+    -- the terminal no longer receive Esc (fzf, a vim inside it, Claude Code).
+    vim.keymap.set('t', '<Esc>', [[<C-\><C-n>]], { desc = 'Leave terminal mode' })
+
+    -- Ctrl-R pastes a register, as in Insert mode: Ctrl-R " pastes the last
+    -- yank, Ctrl-R a pastes register a
+    vim.keymap.set('t', '<C-r>', function()
+        return [[<C-\><C-n>"]] .. vim.fn.getcharstr() .. 'pi'
+    end, { expr = true, desc = 'Paste a register' })
+
+    -- ========================================================
     -- CURSOR MOVEMENT
     -- ========================================================
 
