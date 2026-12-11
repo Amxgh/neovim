@@ -60,6 +60,10 @@ alias egrep='egrep --color=auto'
 
 alias mcmini="$HOME/mcmini/mcmini"
 
+# Remote hosts lack kitty's terminfo (xterm-kitty), which breaks tab
+# completion, backspace and clear over ssh; advertise a universal TERM instead.
+[ "$TERM" = xterm-kitty ] && alias ssh='TERM=xterm-256color ssh'
+
 
 # ==========================================
 # Terminal Colors
