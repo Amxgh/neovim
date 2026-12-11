@@ -65,8 +65,8 @@ return function(capabilities)
     -- LINTING AND FORMATTING (RUFF)
     -- ========================================================
 
-    -- Ruff's language server lints as you type and formats with \f (below).
-    -- It picks up a project's [tool.ruff] settings or ruff.toml.
+    -- Ruff's language server lints as you type and formats with Space f
+    -- (below). It picks up a project's [tool.ruff] settings or ruff.toml.
     vim.lsp.config('ruff', {
         capabilities = capabilities,
         on_init = function(client)
@@ -105,7 +105,7 @@ return function(capabilities)
     -- INDENTATION
     -- ========================================================
 
-    -- Indent as Ruff formats, so \f leaves freshly typed code where it is:
+    -- Indent as Ruff formats, so Space f leaves freshly typed code where it is:
     -- one level (not nvim's two) inside brackets and after a \ line break,
     -- and a closing bracket on its own line back under the line that opened it
     vim.g.python_indent = {
@@ -147,8 +147,8 @@ return function(capabilities)
     vim.api.nvim_create_autocmd('FileType', {
         pattern = 'python',
         callback = function(args)
-            -- \f: sort imports, then format with Ruff. Overrides the general
-            -- \f from core.lua, as C's and Java's \f do.
+            -- Space f: sort imports, then format with Ruff. Overrides the
+            -- general Space f from core.lua, as C's and Java's Space f do.
             vim.keymap.set('n', '<leader>f', function()
                 local ruff = vim.lsp.get_clients({ bufnr = args.buf, name = 'ruff' })[1]
                 if not ruff then
@@ -159,7 +159,8 @@ return function(capabilities)
                 vim.lsp.buf.format({ bufnr = args.buf, name = 'ruff' })
             end, { buffer = args.buf, desc = 'Sort imports and format with Ruff' })
 
-            -- \gr: run this file, from nvim's current folder like :!python3 %
+            -- Space gr: run this file, from nvim's current folder, like
+            -- :!python3 %
             vim.keymap.set('n', '<leader>gr', function()
                 local file = vim.api.nvim_buf_get_name(args.buf)
                 if file == '' then
@@ -170,8 +171,9 @@ return function(capabilities)
                 run_in_terminal({ python_for(root), file }, vim.fn.getcwd())
             end, { buffer = args.buf, desc = 'Run this Python file' })
 
-            -- \gt: run the project's tests, as \gt does for Gradle in Java.
-            -- pytest when the project has it, else the standard unittest.
+            -- Space gt: run the project's tests, as Space gt does for Gradle
+            -- in Java. pytest when the project has it, else the standard
+            -- unittest.
             vim.keymap.set('n', '<leader>gt', function()
                 local root = vim.fs.root(args.buf, root_markers) or vim.fn.getcwd()
                 local python = python_for(root)

@@ -85,8 +85,8 @@ return function()
         end
     end
 
-    -- \f: add braces, then format with clangd. Covers .h files, which nvim
-    -- treats as C++, and overrides the general \f from core.lua.
+    -- Space f: add braces, then format with clangd. Covers .h files, which nvim
+    -- treats as C++, and overrides the general Space f from core.lua.
     vim.api.nvim_create_autocmd('FileType', {
         pattern = { 'c', 'cpp' },
         callback = function(args)

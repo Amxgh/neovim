@@ -31,10 +31,15 @@ require('lazy').setup({
     'folke/tokyonight.nvim',
     'karb94/neoscroll.nvim',
     'sphamba/smear-cursor.nvim',
+    'nvim-lualine/lualine.nvim', -- statusline with the current mode
 
     -- File explorer
-    'nvim-tree/nvim-tree.lua',
-    'nvim-tree/nvim-web-devicons',
+    'stevearc/oil.nvim',
+    'nvim-tree/nvim-web-devicons', -- file icons for oil (not part of nvim-tree)
+
+    -- Fuzzy finder
+    'nvim-telescope/telescope.nvim',
+    'nvim-lua/plenary.nvim', -- needed by Telescope
 
     -- Syntax highlighting
     { 'nvim-treesitter/nvim-treesitter', branch = 'main', build = ':TSUpdate' },

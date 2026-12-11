@@ -315,20 +315,22 @@ return function(capabilities)
     -- GRADLE KEYBINDINGS
     -- ========================================================
 
-    vim.keymap.set(
-        'n', '<leader>gb', '<Cmd>Gradle build<CR>'
-    )
-
-    vim.keymap.set(
-        'n', '<leader>gt', '<Cmd>Gradle test<CR>'
-    )
-
-    vim.keymap.set(
-        'n', '<leader>gc', '<Cmd>Gradle checkstyleMain<CR>'
-    )
-
-    vim.keymap.set(
-        'n', '<leader>gC', '<Cmd>Gradle check<CR>'
-    )
+    -- In Java files only; :Gradle itself works anywhere. Python's Space gt
+    -- (python.lua) runs that project's tests the same way.
+    local gradle_keys = {
+        { '<leader>gb', 'build', 'Gradle build' },
+        { '<leader>gt', 'test', 'Gradle test' },
+        { '<leader>gc', 'checkstyleMain', 'Gradle Checkstyle (main code)' },
+        { '<leader>gC', 'check', 'Gradle check (tests and Checkstyle)' },
+    }
+    vim.api.nvim_create_autocmd('FileType', {
+        pattern = 'java',
+        callback = function(args)
+            for _, key in ipairs(gradle_keys) do
+                vim.keymap.set('n', key[1], '<Cmd>Gradle ' .. key[2] .. '<CR>',
+                    { buffer = args.buf, desc = key[3] })
+            end
+        end,
+    })
 
 end

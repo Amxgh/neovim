@@ -32,9 +32,16 @@ nvim --headless +MasonToolsInstallSync +qa
 - Python 3 with its `venv` module, which Mason installs basedpyright into
   (Ubuntu leaves `venv` out of Python: it comes in the `python3-venv` package)
 - A [Nerd Font](https://www.nerdfonts.com) set as the terminal font, for file icons
+- `ripgrep`, which Telescope searches text in files with
 - Optional: `pdftotext` (poppler-utils), to open PDFs as text
 
-On Ubuntu/WSL: `sudo apt install git curl unzip tar gzip build-essential openjdk-21-jdk python3-venv poppler-utils`
+On Ubuntu/WSL: `sudo apt install git curl unzip tar gzip build-essential openjdk-21-jdk python3-venv poppler-utils ripgrep`
+
+### Caps Lock (oil and Telescope)
+
+Oil and Telescope keys start with Caps Lock, which [PowerToys](https://learn.microsoft.com/windows/powertoys/)
+Keyboard Manager remaps to F13 (Windows Terminal sends nothing for F21 to F24, so don't pick
+those).
 
 WakaTime asks for its API key on first start (it is stored in `~/.wakatime.cfg`, outside this repo).
 

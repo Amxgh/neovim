@@ -27,18 +27,129 @@ return function()
     require('smear_cursor').setup()
 
     -- ========================================================
-    -- FILE EXPLORER
+    -- STATUSLINE (lualine)
     -- ========================================================
 
-    require('nvim-tree').setup({
-        update_focused_file = { enable = true },
-        filters = { dotfiles = false },
+    -- The bar at the bottom starts with the mode (NORMAL, INSERT, VISUAL...)
+    -- in a block that changes colour with it. The theme is TokyoNight's own,
+    -- which follows the OLED colours in colors/tokyonight-oled.lua: lualine
+    -- reloads it when the colorscheme loads, after this runs.
+    require('lualine').setup({
+        options = {
+            theme = 'tokyonight',
+            globalstatus = true, -- one bar for the whole screen (laststatus=3)
+        },
+        sections = {
+            lualine_a = { 'mode' },
+            lualine_b = { 'branch', 'diff', 'diagnostics' },
+            lualine_c = { 'filename' },
+            lualine_x = { 'filetype' },
+            lualine_y = { 'progress' },
+            lualine_z = { 'location' },
+        },
+        -- Oil shows the folder instead of an oil:// name; fugitive the branch
+        extensions = { 'oil', 'fugitive' },
     })
 
-    vim.keymap.set('n', '<leader>e', '<Cmd>NvimTreeToggle<CR>',
-        { desc = 'Toggle file explorer' })
-    vim.keymap.set('n', '<leader>E', '<Cmd>NvimTreeFindFile<CR>',
-        { desc = 'Reveal current file in explorer' })
+    -- The bar shows the mode, so drop the -- INSERT -- below it
+    vim.o.showmode = false
+
+    -- ========================================================
+    -- CAPS LOCK: FILE EXPLORER (oil) AND FUZZY FINDER (Telescope)
+    -- ========================================================
+
+    -- PowerToys remaps Caps Lock to F13, which Windows Terminal sends as
+    -- ESC [ 25 ~ (it sends nothing at all for F21 to F24). Shift+F1 reaches
+    -- Neovim as F13 too. Caps Lock leads every oil and Telescope key, and
+    -- each key after it does only one thing:
+    --
+    --   Caps Caps                  open or close oil (Caps alone does too, once
+    --                              'timeoutlen' passes with no second key)
+    --   Caps f g b r h d / W       Telescope, anywhere
+    --   Caps ?                     show or hide these keys (lua/config/hints.lua)
+    --   Caps v s t p . R w c o     oil actions, in oil only
+    local caps = '<F13>'
+
+    -- Oil shows a directory as an ordinary buffer: move with the usual motions,
+    -- edit a name to rename, dd to delete, add a line to create a file (end
+    -- it with / for a directory), then :w to apply the changes.
+
+    -- Opens the folder of the current file, with the cursor on that file; in
+    -- oil, closes it and goes back to the file
+    local function toggle_oil()
+        if vim.bo.filetype == 'oil' then
+            require('oil').close()
+        else
+            require('oil').open()
+        end
+    end
+    vim.keymap.set('n', caps, toggle_oil, { desc = 'Open or close the file explorer' })
+    vim.keymap.set('n', caps .. caps, toggle_oil, { desc = 'Open or close the file explorer' })
+
+    require('oil').setup({
+        columns = { 'icon' },                  -- just an icon and the name
+        view_options = {
+            show_hidden = true, -- dotfiles too
+            -- No ../ line: - goes up a folder
+            is_always_hidden = function(name) return name == '..' end,
+        },
+        use_default_keymaps = false,
+        keymaps = {
+            -- Moving around needs no Caps Lock
+            ['<CR>'] = 'actions.select',               -- open file or folder
+            ['-'] = { 'actions.parent', mode = 'n' },  -- up one folder
+
+            [caps .. 'v'] = { 'actions.select', opts = { vertical = true } },
+            [caps .. 's'] = { 'actions.select', opts = { horizontal = true } },
+            [caps .. 't'] = { 'actions.select', opts = { tab = true } },
+            [caps .. 'p'] = 'actions.preview',
+            [caps .. '.'] = { 'actions.toggle_hidden', mode = 'n' },
+            [caps .. 'R'] = 'actions.refresh',
+            [caps .. 'w'] = { 'actions.open_cwd', mode = 'n' }, -- working directory
+            [caps .. 'c'] = { 'actions.cd', mode = 'n' },       -- make this the working directory
+            [caps .. 'o'] = 'actions.open_external',
+        },
+    })
+
+    local telescope = require('telescope.builtin')
+
+    require('telescope').setup({
+        defaults = {
+            -- Caps Lock closes Telescope, rather than typing <F13> into its prompt
+            mappings = {
+                i = { [caps] = 'close' },
+                n = { [caps] = 'close' },
+            },
+        },
+    })
+
+    vim.keymap.set('n', caps .. 'f', telescope.find_files, { desc = 'Find files' })
+    vim.keymap.set('n', caps .. 'g', telescope.live_grep, { desc = 'Search text in files' })
+    vim.keymap.set('n', caps .. 'b', telescope.buffers, { desc = 'Find open buffers' })
+    vim.keymap.set('n', caps .. 'r', telescope.oldfiles, { desc = 'Find recent files' })
+    vim.keymap.set('n', caps .. 'h', telescope.help_tags, { desc = 'Search help' })
+    vim.keymap.set('n', caps .. 'd', telescope.diagnostics, { desc = 'List diagnostics' })
+    vim.keymap.set('n', caps .. '/', telescope.current_buffer_fuzzy_find,
+        { desc = 'Search this buffer' })
+
+    -- Windows files are under /mnt/c, outside the working directory, so Caps f
+    -- never sees them. OneDrive holds the Windows Desktop and Documents. WSL
+    -- reads Windows files slowly, so this searches that folder, not all of C:.
+    local windows_files = '/mnt/c/Users/Admin/OneDrive'
+    vim.keymap.set('n', caps .. 'W', function()
+        if vim.fn.isdirectory(windows_files) == 0 then
+            vim.notify(windows_files .. ' not found (set windows_files in core.lua)',
+                vim.log.levels.WARN)
+            return
+        end
+        telescope.find_files({ cwd = windows_files, prompt_title = 'Find Windows files' })
+    end, { desc = 'Find Windows files (OneDrive)' })
+
+    vim.keymap.set('n', caps .. '?', require('config.hints').caps,
+        { desc = 'Show or hide the Caps key hints' })
+    -- The same for the leader keys, listed from the mappings (hints.lua)
+    vim.keymap.set('n', '<leader>?', require('config.hints').leader,
+        { desc = 'Show or hide these hints' })
 
     -- ========================================================
     -- TREESITTER
@@ -196,8 +307,8 @@ return function()
     -- ========================================================
 
     -- Format with the language server; without one, reindent the file using
-    -- the language's indent rules. Java sets its own \f (java.lua) that adds
-    -- braces first, which takes precedence in Java buffers.
+    -- the language's indent rules. Java sets its own Space f (java.lua) that
+    -- adds braces first, which takes precedence in Java buffers.
     vim.keymap.set('n', '<leader>f', function()
         if #vim.lsp.get_clients({ bufnr = 0, method = 'textDocument/formatting' }) > 0 then
             vim.lsp.buf.format()

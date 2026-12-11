@@ -15,15 +15,17 @@ colors.styles.oled = function()
         bg = '#000000',           -- editor: true black, pixels off
         bg_dark = '#101219',      -- popups, floats, statusline: one step up
         bg_dark1 = '#08090d',
-        bg_highlight = '#181a25', -- cursor line, open file in the tree
+        bg_highlight = '#181a25', -- cursor line
         comment = '#636da6',      -- night's #565f89 is too dim on black
     })
 end
 
-require('tokyonight').load({
+-- setup() keeps these options, so TokyoNight's lualine theme (core.lua) gets
+-- the OLED colours too; load() alone would leave it on the default style.
+require('tokyonight').setup({
     style = 'oled',
     styles = {
-        sidebars = 'normal', -- file tree shares the black background
+        sidebars = 'normal', -- sidebar-style windows share the black background
     },
 
     on_colors = function(c)
@@ -34,9 +36,16 @@ require('tokyonight').load({
     end,
 
     on_highlights = function(hl, c)
-        -- The tree's separator is drawn in the sidebar colour, which is now
-        -- black too, so give it the same line as other splits.
-        hl.NvimTreeWinSeparator = { fg = c.border, bg = c.bg }
         hl.ColorColumn = { bg = c.bg_dark }
+
+        -- Line numbers: a quiet grey-blue, dimmer than comments, so they're
+        -- there when you look for them. The cursor line's number is a step
+        -- brighter, not TokyoNight's bold orange.
+        local line_nr = { fg = c.dark3 }       -- #545c7e, about 3:1 on black
+        hl.LineNr = line_nr
+        hl.LineNrAbove = line_nr
+        hl.LineNrBelow = line_nr
+        hl.CursorLineNr = { fg = c.dark5 }     -- #737aa2
     end,
 })
+require('tokyonight').load()
