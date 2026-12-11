@@ -337,6 +337,19 @@ return function()
     end
 
     -- ========================================================
+    -- YANK HIGHLIGHT
+    -- ========================================================
+
+    -- Briefly flash the text that was just yanked (yy, yiw, y in Visual...),
+    -- in the IncSearch colour, for 150 ms. See :help vim.hl.on_yank()
+    vim.api.nvim_create_autocmd('TextYankPost', {
+        group = vim.api.nvim_create_augroup('yank_highlight', { clear = true }),
+        callback = function()
+            vim.hl.on_yank({ timeout = 150 })
+        end,
+    })
+
+    -- ========================================================
     -- TERMINAL
     -- ========================================================
 
