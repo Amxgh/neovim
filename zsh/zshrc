@@ -1,0 +1,264 @@
+
+# ==========================================
+# History
+# ==========================================
+
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=110000
+SAVEHIST=100000
+
+setopt SHARE_HISTORY
+setopt EXTENDED_HISTORY
+setopt HIST_IGNORE_DUPS
+setopt HIST_IGNORE_SPACE
+setopt HIST_SAVE_NO_DUPS
+setopt HIST_REDUCE_BLANKS
+setopt HIST_FIND_NO_DUPS
+
+
+# ==========================================
+# Environment
+# ==========================================
+
+export EDITOR=nvim
+export VISUAL=nvim
+
+# Prevent duplicate PATH entries
+typeset -U path PATH
+
+# Remove slow Windows executable paths
+path=("${(@)path:#/mnt/*}")
+
+# Custom Linux executable paths
+path=(
+    "$HOME/mcmini"
+    "$HOME/.local/bin"
+    "/opt/nvim-linux-x86_64/bin"
+    "$HOME/.opencode/bin"
+    $path
+)
+
+export PATH
+
+# Cache executable locations
+setopt HASH_CMDS
+setopt HASH_DIRS
+
+
+# ==========================================
+# Aliases
+# ==========================================
+
+alias ls='ls --color=auto'
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
+
+alias grep='grep --color=auto'
+alias fgrep='fgrep --color=auto'
+alias egrep='egrep --color=auto'
+
+alias mcmini="$HOME/mcmini/mcmini"
+
+
+# ==========================================
+# Terminal Colors
+# ==========================================
+
+export LS_COLORS="\
+rs=0:\
+no=0:\
+fi=0:\
+di=38;2;137;180;250:\
+ow=38;2;137;180;250:\
+tw=38;2;137;180;250:\
+st=38;2;137;180;250:\
+ln=38;2;148;226;213:\
+ex=0:\
+su=31:\
+sg=33:\
+ca=0:\
+mh=0:\
+or=31:\
+mi=31:\
+pi=33:\
+so=35:\
+bd=33:\
+cd=33"
+
+
+# ==========================================
+# General Shell Behavior
+# ==========================================
+
+unsetopt BEEP
+unsetopt AUTO_CD
+unsetopt CORRECT
+unsetopt CORRECT_ALL
+
+setopt INTERACTIVE_COMMENTS
+
+# Familiar Bash-style keyboard shortcuts
+bindkey -e
+
+# Reduce escape-sequence timeout (milliseconds / 10)
+KEYTIMEOUT=10
+
+
+# ==========================================
+# Completion
+# ==========================================
+
+ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+
+[[ -d "$ZSH_CACHE_DIR" ]] || mkdir -p "$ZSH_CACHE_DIR"
+
+autoload -Uz compinit
+compinit -d "$ZSH_CACHE_DIR/zcompdump"
+
+# Cache supported completion results
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "$ZSH_CACHE_DIR"
+
+# Case-insensitive completion
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+
+# Interactive completion menu
+zstyle ':completion:*' menu select
+
+# Match completion colors to ls
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
+bindkey '^I' expand-or-complete
+
+
+# ==========================================
+# Fuzzy Finder (fzf)
+# ==========================================
+
+export FZF_DEFAULT_OPTS="\
+--height=40% \
+--layout=reverse \
+--border=none \
+--color=fg:#cdd6f4,bg:#000000,hl:#89b4fa \
+--color=fg+:#cdd6f4,bg+:#1e1e2e,hl+:#89b4fa \
+--color=info:#9399b2,prompt:#89b4fa,pointer:#89b4fa \
+--color=marker:#a6e3a1,spinner:#9399b2,header:#9399b2"
+
+# Ubuntu-packaged fzf integration
+if [[ -f /usr/share/doc/fzf/examples/completion.zsh ]]; then
+    source /usr/share/doc/fzf/examples/completion.zsh
+fi
+
+if [[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ]]; then
+    source /usr/share/doc/fzf/examples/key-bindings.zsh
+fi
+
+
+# ==========================================
+# Zoxide
+# ==========================================
+
+if (( $+commands[zoxide] )); then
+    eval "$(zoxide init zsh)"
+fi
+
+
+# ==========================================
+# Starship Prompt
+# ==========================================
+
+if (( $+commands[starship] )); then
+    eval "$(starship init zsh)"
+fi
+
+
+# ==========================================
+# Autosuggestions
+# ==========================================
+
+# Muted grey suggestions
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#585b70'
+
+# Use history only; avoid filesystem completion
+ZSH_AUTOSUGGEST_STRATEGY=(history)
+
+# Generate suggestions asynchronously
+ZSH_AUTOSUGGEST_USE_ASYNC=1
+
+# Avoid generating suggestions for long commands
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=80
+
+# Avoid rebinding widgets before every prompt
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
+
+if [[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+    source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+fi
+
+
+# ==========================================
+# Syntax Highlighting
+# ==========================================
+
+typeset -A ZSH_HIGHLIGHT_STYLES
+
+# Only enable essential syntax highlighting
+ZSH_HIGHLIGHT_HIGHLIGHTERS=(main)
+
+# Avoid expensive Windows filesystem path checks
+ZSH_HIGHLIGHT_DIRS_BLACKLIST=(/mnt)
+
+# Avoid highlighting excessively long commands
+ZSH_HIGHLIGHT_MAXLENGTH=256
+
+
+# Default text
+ZSH_HIGHLIGHT_STYLES[default]='fg=#cdd6f4'
+
+# Valid commands
+ZSH_HIGHLIGHT_STYLES[command]='fg=#a6e3a1'
+ZSH_HIGHLIGHT_STYLES[builtin]='fg=#a6e3a1'
+ZSH_HIGHLIGHT_STYLES[alias]='fg=#a6e3a1'
+ZSH_HIGHLIGHT_STYLES[function]='fg=#a6e3a1'
+ZSH_HIGHLIGHT_STYLES[hashed-command]='fg=#a6e3a1'
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=#a6e3a1'
+ZSH_HIGHLIGHT_STYLES[global-alias]='fg=#a6e3a1'
+ZSH_HIGHLIGHT_STYLES[suffix-alias]='fg=#a6e3a1'
+
+# Invalid commands
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#f38ba8'
+
+# Arguments
+ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=#89b4fa'
+ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=#89b4fa'
+
+# Strings
+ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#f9e2af'
+ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#f9e2af'
+ZSH_HIGHLIGHT_STYLES[dollar-quoted-argument]='fg=#f9e2af'
+
+ZSH_HIGHLIGHT_STYLES[single-quoted-argument-unclosed]='fg=#f9e2af'
+ZSH_HIGHLIGHT_STYLES[double-quoted-argument-unclosed]='fg=#f9e2af'
+ZSH_HIGHLIGHT_STYLES[dollar-quoted-argument-unclosed]='fg=#f9e2af'
+
+# Variables and operators
+ZSH_HIGHLIGHT_STYLES[assign]='fg=#cba6f7'
+ZSH_HIGHLIGHT_STYLES[reserved-word]='fg=#cba6f7'
+ZSH_HIGHLIGHT_STYLES[globbing]='fg=#cba6f7'
+ZSH_HIGHLIGHT_STYLES[commandseparator]='fg=#9399b2'
+ZSH_HIGHLIGHT_STYLES[redirection]='fg=#cba6f7'
+ZSH_HIGHLIGHT_STYLES[dollar-double-quoted-argument]='fg=#cba6f7'
+ZSH_HIGHLIGHT_STYLES[command-substitution-delimiter]='fg=#cba6f7'
+
+# Paths
+ZSH_HIGHLIGHT_STYLES[path]='fg=#89b4fa'
+ZSH_HIGHLIGHT_STYLES[path_prefix]='fg=#89b4fa'
+
+# Comments
+ZSH_HIGHLIGHT_STYLES[comment]='fg=#585b70'
+
+# Syntax highlighting must be loaded last
+if [[ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+    source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fi

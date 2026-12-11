@@ -1,0 +1,25 @@
+format = "$directory$git_branch$character"
+
+# Don't print a blank line before each prompt
+add_newline = false
+
+# Performance
+scan_timeout = 10
+command_timeout = 200
+follow_symlinks = false
+
+[directory]
+style = "#89b4fa"
+format = "[$path]($style) "
+truncation_length = 3
+truncation_symbol = "…/"
+truncate_to_repo = false
+
+[git_branch]
+style = "#9399b2"
+format = '[\($branch\)]($style) '
+only_attached = true
+
+[character]
+success_symbol = '[\$](#cdd6f4)'
+error_symbol = '[\$](#f38ba8)'

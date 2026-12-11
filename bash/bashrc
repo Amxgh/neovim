@@ -1,0 +1,136 @@
+
+# ~/.bashrc
+
+# Only run for interactive shells
+case $- in
+    *i*) ;;
+      *) return;;
+esac
+
+
+# ==========================================
+# History
+# ==========================================
+
+HISTSIZE=50000
+HISTFILESIZE=100000
+HISTCONTROL=ignoreboth:erasedups
+HISTTIMEFORMAT="%Y-%m-%d %H:%M:%S "
+
+shopt -s histappend
+shopt -s checkwinsize
+
+# ==========================================
+# Environment
+# ==========================================
+
+[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
+
+if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
+    debian_chroot=$(cat /etc/debian_chroot)
+fi
+
+
+# ==========================================
+# PATH
+# ==========================================
+
+export PATH="$HOME/.opencode/bin:$PATH"
+export PATH="/opt/nvim-linux-x86_64/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/mcmini:$PATH"
+
+
+# ==========================================
+# Aliases
+# ==========================================
+
+alias ls='ls --color=auto'
+alias ll='ls -alF'
+alias la='ls -A'
+alias l='ls -CF'
+
+alias grep='grep --color=auto'
+alias fgrep='fgrep --color=auto'
+alias egrep='egrep --color=auto'
+
+alias mcmini="$HOME/mcmini/mcmini"
+
+alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
+
+if [ -f ~/.bash_aliases ]; then
+    . ~/.bash_aliases
+fi
+
+
+# ==========================================
+# Bash Completion
+# ==========================================
+
+if ! shopt -oq posix; then
+    if [ -f /usr/share/bash-completion/bash_completion ]; then
+        . /usr/share/bash-completion/bash_completion
+    elif [ -f /etc/bash_completion ]; then
+        . /etc/bash_completion
+    fi
+fi
+
+
+# ==========================================
+# Terminal Colors
+# ==========================================
+
+# Minimal true-color file listings.
+# Avoid unwanted background colors on WSL-mounted drives.
+
+export LS_COLORS="\
+rs=0:\
+no=0:\
+fi=0:\
+di=38;2;137;180;250:\
+ow=38;2;137;180;250:\
+tw=38;2;137;180;250:\
+st=38;2;137;180;250:\
+ln=38;2;148;226;213:\
+ex=0:\
+su=31:\
+sg=33:\
+ca=0:\
+mh=0:\
+or=31:\
+mi=31:\
+pi=33:\
+so=35:\
+bd=33:\
+cd=33"
+
+
+# ==========================================
+# Zoxide
+# ==========================================
+
+eval "$(zoxide init bash)"
+
+
+# ==========================================
+# Starship Prompt
+# ==========================================
+
+eval "$(starship init bash)"
+
+# ==========================================
+# Fuzzy Finder (fzf)
+# ==========================================
+
+# fzf keyboard shortcuts and completion
+source /usr/share/doc/fzf/examples/key-bindings.bash
+source /usr/share/bash-completion/completions/fzf
+
+export FZF_DEFAULT_OPTS="\
+--height=40% \
+--layout=reverse \
+--border=none \
+--color=fg:#cdd6f4,bg:#000000,hl:#89b4fa \
+--color=fg+:#cdd6f4,bg+:#1e1e2e,hl+:#89b4fa \
+--color=info:#9399b2,prompt:#89b4fa,pointer:#89b4fa \
+--color=marker:#a6e3a1,spinner:#9399b2,header:#9399b2"

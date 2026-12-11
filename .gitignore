@@ -1,1 +1,20 @@
+# Backups
 *.bak
+
+# Installed dependencies, rebuilt on each computer
+node_modules/
+opencode/package.json
+opencode/package-lock.json
+opencode/bun.lock
+
+# Apps also keep logins, tokens and machine state in ~/.config. Never share
+# these. Add new ones here as apps appear: check git status before git add -A.
+gh/hosts.yml
+github-copilot/
+gcloud/
+op/
+rclone/
+configstore/
+Code/
+dconf/
+pulse/
