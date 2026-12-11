@@ -46,6 +46,17 @@ require('tokyonight').setup({
         hl.LineNrAbove = line_nr
         hl.LineNrBelow = line_nr
         hl.CursorLineNr = { fg = c.dark5 }     -- #737aa2
+
+        -- Home screen (lua/config/home.lua): text only, on black
+        hl.HomeLogoFrom = { fg = c.blue }      -- the logo's gradient, left
+        hl.HomeLogoTo = { fg = c.magenta }     -- to right
+        hl.HomeTitle = { fg = c.blue, bold = true } -- small title, narrow windows
+        hl.HomeIcon = { fg = c.blue }
+        hl.HomeKey = { fg = c.magenta }
+        hl.HomeText = { fg = c.fg_dark }
+        hl.HomeDir = { fg = c.comment }
+        hl.HomeFooter = { fg = c.dark3 }
+        hl.HomeCursor = { blend = 100, nocombine = true } -- hides the cursor
     end,
 })
 require('tokyonight').load()

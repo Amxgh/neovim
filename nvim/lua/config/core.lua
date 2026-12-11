@@ -24,7 +24,8 @@ return function()
     })
 
     require('neoscroll').setup()
-    require('smear_cursor').setup()
+    -- No smear on the home screen, where the cursor is hidden
+    require('smear_cursor').setup({ filetypes_disabled = { 'home' } })
 
     -- ========================================================
     -- STATUSLINE (lualine)
@@ -371,6 +372,13 @@ return function()
 
     -- Held h/l speed and line wrapping (lua/config/cursor.lua)
     require('config.cursor')()
+
+    -- ========================================================
+    -- HOME SCREEN
+    -- ========================================================
+
+    -- What plain `nvim` opens to (lua/config/home.lua)
+    require('config.home')()
 
     -- ========================================================
     -- PDF AS TEXT
