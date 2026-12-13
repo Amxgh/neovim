@@ -36,6 +36,7 @@ local caps_sections = {
         { 'Caps w', 'go to the working folder' },
         { 'Caps c', 'make this the working folder' },
         { 'Caps o', 'open with the Windows default app' },
+        { 'Caps `', 'terminal in this folder' },
     } },
     { 'Editing in oil (:w applies it)', {
         { 'edit a name', 'rename' },
