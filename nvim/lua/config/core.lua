@@ -16,7 +16,12 @@ return function()
             'lua-language-server', -- Lua (lua.lua)
             'basedpyright',        -- Python types and completion (python.lua)
             'ruff',                -- Python linting and formatting (python.lua)
+            'checkmake',           -- Makefile linting (make.lua)
             'tree-sitter-cli',     -- builds Tree-sitter parsers (below)
+            -- Markdown linting and fixing (markdown.lua). 0.17.2 is the
+            -- last version that runs on Node 18; newer ones need Node 22.
+            { 'markdownlint-cli2', version = '0.17.2' },
+            'prettier',            -- wraps long Markdown lines (markdown.lua)
             -- Kept at the version this config was set up with: a newer major
             -- version can reject a project's existing checkstyle.xml
             { 'checkstyle', version = 'checkstyle-10.24.0' },
@@ -68,7 +73,7 @@ return function()
     --                              'timeoutlen' passes with no second key)
     --   Caps f g b r h d / W       Telescope, anywhere
     --   Caps ?                     show or hide these keys (lua/config/hints.lua)
-    --   Caps v s t p . R w c o     oil actions, in oil only
+    --   Caps v s t p . R w c o `   oil actions, in oil only
     local caps = '<F13>'
 
     -- Oil shows a directory as an ordinary buffer: move with the usual motions,
@@ -109,6 +114,49 @@ return function()
             [caps .. 'w'] = { 'actions.open_cwd', mode = 'n' }, -- working directory
             [caps .. 'c'] = { 'actions.cd', mode = 'n' },       -- make this the working directory
             [caps .. 'o'] = 'actions.open_external',
+            -- A shell in place of oil, started in this folder. When the shell
+            -- exits, oil comes back in the same window. Esc leaves terminal
+            -- mode, as everywhere.
+            [caps .. '`'] = {
+                desc = 'Open a terminal in this folder',
+                mode = 'n',
+                callback = function()
+                    local dir = require('oil').get_current_dir()
+                    if not dir then
+                        vim.notify('Not a local folder', vim.log.levels.WARN)
+                        return
+                    end
+                    local win = vim.api.nvim_get_current_win()
+                    local oil_buf = vim.api.nvim_get_current_buf()
+                    vim.cmd('enew') -- oil's buffer stays loaded (bufhidden=hide)
+                    local term_buf = vim.api.nvim_get_current_buf()
+                    -- With -i, Neovim's own TermClose autocmd (it deletes a
+                    -- plain shell's buffer after a clean exit, closing a
+                    -- split) leaves this one alone, so on_exit handles it
+                    vim.fn.jobstart({ vim.o.shell, '-i' }, {
+                        term = true,
+                        cwd = dir,
+                        on_exit = function()
+                            -- Put oil back before the terminal buffer goes, so
+                            -- the window stays open even when it is a split
+                            if vim.api.nvim_win_is_valid(win)
+                                and vim.api.nvim_win_get_buf(win) == term_buf then
+                                if vim.api.nvim_buf_is_valid(oil_buf) then
+                                    vim.api.nvim_win_set_buf(win, oil_buf)
+                                else
+                                    vim.api.nvim_win_call(win, function() require('oil').open(dir) end)
+                                end
+                            end
+                            vim.schedule(function()
+                                if vim.api.nvim_buf_is_valid(term_buf) then
+                                    vim.api.nvim_buf_delete(term_buf, { force = true })
+                                end
+                            end)
+                        end,
+                    })
+                    vim.cmd('startinsert')
+                end,
+            },
         },
     })
 
