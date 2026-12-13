@@ -198,6 +198,124 @@ local function keep_code_labels_off_text()
     end
 end
 
+-- ============================================================
+-- LINTING AND FIXING (MARKDOWNLINT)
+-- ============================================================
+
+-- The files markdownlint-cli2 takes its rules from
+local markdownlint_configs = {
+    '.markdownlint-cli2.jsonc', '.markdownlint-cli2.yaml',
+    '.markdownlint-cli2.cjs', '.markdownlint-cli2.mjs',
+    '.markdownlint.jsonc', '.markdownlint.json',
+    '.markdownlint.yaml', '.markdownlint.yml',
+    '.markdownlint.cjs', '.markdownlint.mjs',
+}
+
+-- markdownlint-cli2 reads its rules from the folder it runs in: the nearest
+-- one with a config, else the file's own folder
+local function markdownlint_cwd(buf)
+    local file = vim.api.nvim_buf_get_name(buf)
+    return vim.fs.root(buf, markdownlint_configs)
+        or (file ~= '' and vim.fs.dirname(file))
+        or vim.fn.getcwd()
+end
+
+-- Lints the buffer's text (not the saved file), so it can run as you edit
+local function run_markdownlint(buf)
+    vim.api.nvim_buf_call(buf, function()
+        require('lint').try_lint('markdownlint-cli2', { cwd = markdownlint_cwd(buf) })
+    end)
+end
+
+-- Turns the buffer's lines from `before` into `after` by changing only the
+-- lines that differ, so the cursor and marks stay where they were
+local function apply_changes(buf, before, after)
+    local hunks = vim.text.diff(
+        table.concat(before, '\n') .. '\n',
+        table.concat(after, '\n') .. '\n',
+        { result_type = 'indices' }
+    )
+    -- From the end backwards, so the line numbers of earlier hunks hold
+    for i = #hunks, 1, -1 do
+        local start_a, count_a, start_b, count_b = unpack(hunks[i])
+        local lines = vim.list_slice(after, start_b, start_b + count_b - 1)
+        -- A hunk that only adds lines adds them after line start_a
+        local first = count_a == 0 and start_a or start_a - 1
+        vim.api.nvim_buf_set_lines(buf, first, first + count_a, true, lines)
+    end
+end
+
+-- Rewraps paragraphs, list items and quotes to 80 columns, the limit
+-- markdownlint's MD013 checks, which markdownlint can't fix itself. Prettier
+-- also lines up tables and uses - for bullets. A project's own Prettier
+-- config, if it has one, replaces these settings. Calls on_done(lines).
+local function prettier_wrap(buf, lines, on_done)
+    local file = vim.api.nvim_buf_get_name(buf)
+    if file == '' then
+        file = markdownlint_cwd(buf) .. '/untitled.md' -- for finding its config
+    end
+    vim.system({
+        'prettier', '--stdin-filepath', file,
+        '--prose-wrap', 'always',
+        '--embedded-language-formatting', 'off', -- leave code blocks alone
+        '--config-precedence', 'prefer-file',
+    }, { stdin = table.concat(lines, '\n') .. '\n' }, vim.schedule_wrap(function(result)
+        if result.code ~= 0 then
+            vim.notify('Prettier failed:\n' .. result.stderr, vim.log.levels.ERROR)
+            return
+        end
+        on_done(vim.split((result.stdout:gsub('\n$', '')), '\n', { plain = true }))
+    end))
+end
+
+-- Fixes what markdownlint can: blank lines around headings and lists,
+-- trailing spaces, list markers... It only fixes files, so it fixes a copy.
+-- Calls on_done(lines).
+local function markdownlint_fix(buf, lines, on_done)
+    local copy = vim.fn.tempname() .. '.md'
+    vim.fn.writefile(lines, copy)
+
+    -- The : makes markdownlint-cli2 read the path as it is, not as a glob
+    vim.system({ 'markdownlint-cli2', '--fix', ':' .. copy },
+        { cwd = markdownlint_cwd(buf) },
+        vim.schedule_wrap(function(result)
+            local fixed = vim.fn.filereadable(copy) == 1 and vim.fn.readfile(copy)
+            vim.fn.delete(copy)
+            -- Exit code 1 means some problems need fixing by hand; 2 or
+            -- more, that markdownlint-cli2 itself failed
+            if result.code > 1 or not fixed then
+                vim.notify('markdownlint-cli2 failed:\n' .. result.stderr,
+                    vim.log.levels.ERROR)
+                return
+            end
+            on_done(fixed)
+        end))
+end
+
+-- Space f: Prettier wraps long lines, then markdownlint fixes what it can of
+-- the rest. The differences come back as edits: as with Space f in other
+-- languages, u undoes them and the file is left unsaved.
+local function fix_markdown(buf)
+    for _, cmd in ipairs({ 'prettier', 'markdownlint-cli2' }) do
+        if vim.fn.executable(cmd) == 0 then
+            vim.notify(cmd .. ' not found (see :Mason)', vim.log.levels.WARN)
+            return
+        end
+    end
+    local before = vim.api.nvim_buf_get_lines(buf, 0, -1, true)
+    local tick = vim.api.nvim_buf_get_changedtick(buf)
+
+    prettier_wrap(buf, before, function(wrapped)
+        markdownlint_fix(buf, wrapped, function(fixed)
+            -- Skip it if the buffer was closed or edited while they ran
+            if vim.api.nvim_buf_is_valid(buf)
+                and vim.api.nvim_buf_get_changedtick(buf) == tick then
+                apply_changes(buf, before, fixed)
+            end
+        end)
+    end)
+end
+
 return function()
     draw_tables_while_wrapping()
     keep_code_labels_off_text()
@@ -251,6 +369,34 @@ return function()
             vim.keymap.set('n', '<leader>ms', '<Cmd>Markview splitToggle<CR>', {
                 buffer = args.buf,
                 desc = 'Toggle Markdown split preview',
+            })
+        end,
+    })
+
+    -- markdownlint warnings show like any language's (Caps d lists them):
+    -- on opening the file, on leaving Insert mode and after Normal-mode
+    -- edits. Space f wraps long lines and fixes what it can, as Space f
+    -- formats in other languages.
+    local lint_group = vim.api.nvim_create_augroup('markdownlint', { clear = true })
+    vim.api.nvim_create_autocmd('FileType', {
+        group = lint_group,
+        pattern = 'markdown',
+        callback = function(args)
+            -- Not in previews, such as Markview's split view
+            if vim.bo[args.buf].buftype ~= '' then
+                return
+            end
+            vim.api.nvim_clear_autocmds({ group = lint_group, buffer = args.buf })
+            vim.api.nvim_create_autocmd({ 'InsertLeave', 'TextChanged' }, {
+                group = lint_group,
+                buffer = args.buf,
+                callback = function() run_markdownlint(args.buf) end,
+            })
+            run_markdownlint(args.buf)
+
+            vim.keymap.set('n', '<leader>f', function() fix_markdown(args.buf) end, {
+                buffer = args.buf,
+                desc = 'Wrap and fix Markdown (Prettier, markdownlint)',
             })
         end,
     })
